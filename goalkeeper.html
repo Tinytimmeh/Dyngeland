@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Unlucky Goalkeeper Simulator</title>
+
+<style>
+body{
+    margin:0;
+    background:#dddddd;
+    font-family:Arial,sans-serif;
+    text-align:center;
+}
+
+#stats{
+    font-size:22px;
+    margin:15px;
+}
+
+#message{
+    font-size:28px;
+    font-weight:bold;
+    height:45px;
+    margin-bottom:10px;
+}
+
+canvas{
+    display:block;
+    margin:auto;
+    background:#dddddd;
+}
+</style>
+</head>
+
+<body>
+
+<div id="stats">
+    Shots: <span id="shots">0</span> |
+    Goals: <span id="goals">0</span> |
+    Saves: <span id="saves">0</span> |
+    Save %: <span id="savePct">0.00</span>
+</div>
+
+<div id="message">
+    The goalkeeper remains completely motionless.
+</div>
+
+<canvas id="game" width="500" height="500"></canvas>
+
+<script>
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const shotsEl = document.getElementById("shots");
+const goalsEl = document.getElementById("goals");
+const savesEl = document.getElementById("saves");
+const savePctEl = document.getElementById("savePct");
+const messageEl = document.getElementById("message");
+
+let shots = 0;
+let goals = 0;
+let saves = 0;
+
+const keeper = {
+    x:250,
+    y:135,
+    radius:28
+};
+
+const goalCelebrations = [
+    "GOOOAAAL!",
+    "Top bins!",
+    "What a finish!",
+    "The crowd goes wild!",
+    "The goalkeeper watches helplessly.",
+    "Another goal!",
+    "Absolutely unstoppable.",
+    "The striker celebrates dramatically.",
+    "No save attempt whatsoever.",
+    "The keeper never moved."
+];
+
+const saveMessages = [
+    "INCREDIBLE!",
+    "ACCIDENTAL SAVE!",
+    "SAVED BY STANDING STILL!",
+    "THE SHOOTER HIT THE GOALKEEPER!",
+    "WHAT ARE THE ODDS?!",
+    "THE KEEPER DID ABSOLUTELY NOTHING!"
+];
+
+const commentary = [
+    "The goalkeeper remains completely motionless.",
+    "Still not moving.",
+    "An unconventional strategy.",
+    "Perhaps frozen in fear.",
+    "A bold tactical choice.",
+    "Remarkable commitment to standing still.",
+    "No intention of diving today.",
+    "The goalkeeper appears decorative."
+];
+
+const shootingPositions = [
+    {x:250,y:390},
+    {x:100,y:420},
+    {x:400,y:420},
+    {x:70,y:350},
+    {x:430,y:350},
+    {x:170,y:450},
+    {x:330,y:450},
+    {x:50,y:490},
+    {x:450,y:490},
+    {x:250,y:470}
+];
+
+let ball = {};
+
+function randomMessage(array){
+    return array[Math.floor(Math.random()*array.length)];
+}
+
+function updateStats(){
+
+    shotsEl.textContent = shots;
+    goalsEl.textContent = goals;
+    savesEl.textContent = saves;
+
+    let pct = shots > 0
+        ? ((saves/shots)*100).toFixed(2)
+        : "0.00";
+
+    savePctEl.textContent = pct;
+}
+
+function newShot(){
+
+    const start =
+        shootingPositions[
+            Math.floor(Math.random()*shootingPositions.length)
+        ];
+
+    ball = {
+        startX:start.x,
+        startY:start.y,
+        x:start.x,
+        y:start.y,
+        progress:0,
+        speed:0.015 + Math.random()*0.015,
+        targetX:120 + Math.random()*260,
+        targetY:80 + Math.random()*95
+    };
+}
+
+function drawGoal(){
+
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = "black";
+
+    ctx.beginPath();
+
+    ctx.moveTo(130,75);
+    ctx.lineTo(370,75);
+
+    ctx.moveTo(130,75);
+    ctx.lineTo(130,180);
+
+    ctx.moveTo(370,75);
+    ctx.lineTo(370,180);
+
+    ctx.stroke();
+}
+
+function drawKeeper(){
+
+    const x = keeper.x;
+    const y = keeper.y;
+
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "black";
+
+    // Head
+    ctx.beginPath();
+    ctx.arc(x,y-25,12,0,Math.PI*2);
+    ctx.stroke();
+
+    // Body
+    ctx.beginPath();
+    ctx.moveTo(x,y-13);
+    ctx.lineTo(x,y+35);
+
+    // Left arm
+    ctx.moveTo(x,y-5);
+    ctx.lineTo(x-22,y-15);
+
+    // Right arm
+    ctx.moveTo(x,y-5);
+    ctx.lineTo(x+35,y-5);
+
+    // Legs
+    ctx.moveTo(x,y+35);
+    ctx.lineTo(x-22,y+60);
+
+    ctx.moveTo(x,y+35);
+    ctx.lineTo(x+22,y+60);
+
+    ctx.stroke();
+}
+
+function drawBall(){
+
+    ball.x =
+        ball.startX +
+        (ball.targetX-ball.startX)*ball.progress;
+
+    ball.y =
+        ball.startY +
+        (ball.targetY-ball.startY)*ball.progress;
+
+    ctx.beginPath();
+    ctx.arc(ball.x,ball.y,10,0,Math.PI*2);
+    ctx.stroke();
+}
+
+function checkShot(){
+
+    shots++;
+
+    const dx = ball.targetX - keeper.x;
+    const dy = ball.targetY - keeper.y;
+
+    const distance =
+        Math.sqrt(dx*dx + dy*dy);
+
+    if(distance < keeper.radius){
+
+        saves++;
+
+        messageEl.textContent =
+            randomMessage(saveMessages);
+
+    }else{
+
+        goals++;
+
+        messageEl.textContent =
+            randomMessage(goalCelebrations);
+    }
+
+    if(shots % 10 === 0){
+
+        setTimeout(()=>{
+            messageEl.textContent =
+                randomMessage(commentary);
+        },1200);
+    }
+
+    updateStats();
+
+    setTimeout(newShot,500);
+}
+
+function update(){
+
+    if(!ball) return;
+
+    ball.progress += ball.speed;
+
+    if(ball.progress >= 1){
+
+        checkShot();
+        ball.progress = -999;
+    }
+}
+
+function render(){
+
+    ctx.clearRect(0,0,500,500);
+
+    drawGoal();
+    drawKeeper();
+
+    if(ball.progress >= 0){
+        drawBall();
+    }
+
+    requestAnimationFrame(render);
+}
+
+function loop(){
+
+    update();
+    setTimeout(loop,16);
+}
+
+newShot();
+updateStats();
+render();
+loop();
+
+</script>
+
+</body>
+</html>
